@@ -26,12 +26,22 @@
 
 ## 安装
 
+### 推荐：从插件市场安装（支持后续更新）
+
+1. 打开 DSH 左侧栏 **插件** → **发现**；
+2. 搜索 **dsh-image-tools**，打开条目并安装；
+3. 装完重启 DSH（或窗口里按 `Ctrl+R`）。
+
+### 从源码/离线包安装（不会自动更新）
+
+隔离 profile 自测（会写 profile 的 `node_modules` 与 `package.json`，**需要重启 DSH 生效**）：
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile imagecheck
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Doctor -Profile imagecheck
 ```
 
-装到日常 profile（会写 profile 的 `node_modules` 与 `package.json`，**需要重启 DSH 生效**）：
+装到日常 profile：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop
@@ -42,6 +52,14 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Rollback -Profile desktop
 ```
+
+## 更新
+
+- 从**发现**安装的副本：打开 **插件** → **发现**，条目上出现 **更新** 时点击即可，失败会自动回滚。
+- 本插件没有持久化数据，更新不影响会话和图片。
+- 用 `install.ps1` 或压缩包安装的副本不会自动更新，需要重新安装。
+
+> 已知问题：插件市场里本插件的条目名是 `dsh-image-tools-3`（与包名 `dsh-image-tools` 不一致），市场按包名匹配已安装副本，可能导致「发现」页识别不到已安装状态、不出现「更新」。该条目名待市场侧修正。
 
 ## 实现
 
