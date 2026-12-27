@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.4
+
+- DSH 0.4.0-rc.1 compatibility: restore the conversation-wide image index
+  after `ChatSnapshot.legacy` was removed. The plugin now reads the public
+  keyed `ChatSnapshot` (`chat.order` + `chat.nodes`) when the legacy slice is
+  absent, projecting finalized user/steering/context messages, settled or
+  interrupted assistant replies and settled tool results before running the
+  existing image collector. DSH 0.3 keeps using `chat.legacy.nodes` unchanged.
+- This fixes both entry points: clicking a user-attached image or a Markdown
+  image now pages across all loaded images of the conversation again, including
+  earlier and later turns. Same-message sibling recovery for single-image user
+  slots also works on DSH 0.4.
+- No DOM, slot, styling, copy/download or zoom/pan behavior changed. Verified
+  against real DSH 0.4.0-rc.1 in an isolated profile, with both uploaded
+  attachment images and Markdown images rendered across multiple turns.
+
 ## 0.5.3
 
 - Keep the preview toolbar stable while paging: reserved fixed widths for the
@@ -93,4 +109,3 @@
   `tool.call.images` and `conversation.trajectory.images` at priority 10.
 - Overlay surfaces live in `shell.overlay`; no DOM scraping, no `document.body`
   appends, no Client package imports.
-

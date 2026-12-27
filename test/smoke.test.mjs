@@ -30,6 +30,7 @@ test('client registers the four image slots and the overlay', () => {
     'tool.call.images',
     'conversation.trajectory.images',
     'shell.overlay',
+    'conversation.session.header.utilities',
   ]) {
     assert.ok(client.includes(`'${slot}'`), `missing slot ${slot}`)
   }

@@ -491,8 +491,43 @@ window.__ModuleLoader__.load({
 
     // ------------------------------------------------- conversation image index
 
-    // Latest ChatSnapshot nodes captured by a mounted gallery; the markdown
-    // bridge has no React hook seat, so it reads this module-level reference.
+    // Latest finalized ConversationNodes captured by a mounted gallery; the
+    // markdown bridge has no React hook seat, so it reads this module-level
+    // reference.
+    //
+    // DSH 0.3's ChatSnapshot carries these nodes in `chat.legacy.nodes`.
+    // DSH 0.4 removes that compatibility slice; its keyed view nodes keep the
+    // same durable facts under `chat.nodes` in `chat.order`. Project only the
+    // content-bearing finalized rows back to the shapes consumed below. This
+    // is data adaptation through the public snapshot, not a Client package
+    // import or a DOM read.
+    function conversationNodesFromChat(chat) {
+      if (!chat || typeof chat !== 'object') return undefined
+      if (chat.legacy && Array.isArray(chat.legacy.nodes)) return chat.legacy.nodes
+      const store = chat.nodes
+      if (!store || typeof store.get !== 'function' || !Array.isArray(chat.order)) return undefined
+      const nodes = []
+      for (const key of chat.order) {
+        const view = store.get(key)
+        if (!view || typeof view !== 'object' || view.visibility === 'hidden') continue
+        if (view.kind === 'assistant-step') {
+          // Match 0.3's legacy slice: a running attempt is not yet a durable
+          // AssistantMessageNode; the settled/interrupted finalNode is.
+          const finalNode = view.data && view.data.finalNode
+          if (finalNode && typeof finalNode === 'object') nodes.push(finalNode)
+        } else if (view.kind === 'tool-call') {
+          // Match the legacy slice: only a settled root is a finalized
+          // ToolResultNode, while preparing/running calls have no content.
+          const root = view.data && view.data.root
+          if (root && typeof root === 'object' && root.kind === 'tool-result') nodes.push(root)
+        } else if (view.kind === 'user' || view.kind === 'steering'
+          || view.kind === 'context' || view.kind === 'turn-trigger') {
+          if (view.data && typeof view.data === 'object') nodes.push(view.data)
+        }
+      }
+      return nodes
+    }
+
     let latestChatNodes
     let latestImageLoader
     let latestLoaderSession
@@ -1086,7 +1121,7 @@ window.__ModuleLoader__.load({
       // stable when a host version does not provide it.
       const useChatHook = typeof useChat === 'function' ? useChat : () => undefined
       const chat = useChatHook((snapshot) => snapshot)
-      const nodes = chat && chat.legacy && Array.isArray(chat.legacy.nodes) ? chat.legacy.nodes : undefined
+      const nodes = conversationNodesFromChat(chat)
       latestChatNodes = nodes
       latestImageLoader = load
       latestLoaderSession = props.sessionId
@@ -1147,7 +1182,7 @@ window.__ModuleLoader__.load({
     function ConversationImageIndexTap(props) {
       const useChat = typeof props.useChat === 'function' ? props.useChat : () => undefined
       const chat = useChat((snapshot) => snapshot)
-      latestChatNodes = chat && chat.legacy && Array.isArray(chat.legacy.nodes) ? chat.legacy.nodes : undefined
+      latestChatNodes = conversationNodesFromChat(chat)
       if (typeof props.sessionId === 'string') latestSessionId = props.sessionId
       return null
     }
@@ -1911,6 +1946,7 @@ window.__ModuleLoader__.load({
 
         const diagnostics = {
           slots: {},
+          conversationNodesFromChat,
           collectMessageImages,
           collectConversationImages,
           conversationImageKinds: () => {
